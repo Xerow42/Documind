@@ -8,8 +8,6 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     env:
-      MODEL_DIR: ${{ github.workspace }}/ml/model_placeholder_synthetic
-      DATABASE_PATH: ${{ runner.temp }}/documind.db
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,6 +18,9 @@ jobs:
       - run: python -m pytest ml/tests
       - run: python -m pytest tests
         working-directory: backend
+        env:
+          MODEL_DIR: ${{ github.workspace }}/ml/model_placeholder_synthetic
+          DATABASE_PATH: ${{ runner.temp }}/documind.db
   frontend:
     runs-on: ubuntu-latest
     defaults:
