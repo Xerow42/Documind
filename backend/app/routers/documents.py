@@ -36,7 +36,9 @@ def get_conn():
 
 @router.post("", response_model=DocumentSummary, status_code=201)
 async def upload_document(file: UploadFile):
-    content = await file.read()
+    content = await file.read(settings.max_upload_size + 1)
+    if len(content) > settings.max_upload_size:
+        raise HTTPException(status_code=422, detail="File exceeds the configured upload size limit.")
 
     try:
         extracted = process_upload(file.filename, content)
@@ -103,6 +105,9 @@ def analyze_document(document_id: int):
 def list_documents(limit: int = 50, offset: int = 0):
     if limit < 1 or limit > 200:
         raise HTTPException(status_code=422, detail="limit must be between 1 and 200")
+
+    if offset < 0:
+        raise HTTPException(status_code=422, detail="offset must be non-negative")
 
     conn = get_conn()
     try:
