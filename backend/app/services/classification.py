@@ -9,6 +9,8 @@ from typing import Optional
 
 import joblib
 
+from app.core.config import settings
+
 from app.services.preprocessing import preprocess
 
 MODEL_DIR = Path(__file__).resolve().parents[3] / "ml" / "model"
@@ -120,4 +122,4 @@ class Classifier:
 
 
 # Module-level singleton used by the API layer.
-classifier = Classifier()
+classifier = Classifier(Path(settings.model_dir))
