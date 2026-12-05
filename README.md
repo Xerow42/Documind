@@ -100,16 +100,19 @@ python ml/ablation_title.py      # optional: job-title ablation
 # Backend
 cd backend
 pip install -r requirements.txt
-cp ../.env.example ../.env       # set MODEL_DIR=../ml/model
 uvicorn app.main:app --reload --port 8000
 
 # Frontend (separate terminal)
 cd frontend
-npm install
+npm ci
 npm start                        # http://localhost:3000
 ```
 
-Without a trained model, `/analyze` returns a 503 with a clear message.
+Without a trained model, `/analyze` returns a 503 with a clear message. The default model and database paths are resolved relative to the repository. For custom paths, use absolute paths in your environment.
+
+For a local smoke test without the dataset, run `python ml/generate_placeholder_model.py` from the repository root and set `MODEL_DIR` to the absolute path of `ml/model_placeholder_synthetic`. This fixture model is not the evaluated 24-sector model.
+
+Keep the API bound to localhost. It has no authentication and stores uploaded resume text in SQLite; do not expose it publicly or upload sensitive documents to a shared instance.
 
 ## Known limitations
 
@@ -119,7 +122,7 @@ Without a trained model, `/analyze` returns a 503 with a clear message.
 - **Confusable neighbours.** Accounting, finance and banking resumes overlap in vocabulary.
 - **Confidence scores.** Logistic Regression and Naive Bayes expose probabilities; Linear SVM does not. For the selected SVM the UI shows an uncalibrated score derived from the decision margins, not a calibrated probability.
 - **Single split, single seed.** Test metrics come from one stratified split (`random_state=42`).
-- **No Docker, CI, authentication or HTTPS yet.** SQLite is suited to a demo, not concurrent production traffic.
+- **No Docker, authentication or HTTPS yet.** SQLite is suited to a demo, not concurrent production traffic.
 
 ## Possible improvements
 

@@ -7,8 +7,10 @@ from dataclasses import dataclass
 
 import pdfplumber
 
+from app.core.config import settings
+
 ALLOWED_EXTENSIONS = {"pdf", "txt"}
-MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_FILE_SIZE_BYTES = settings.max_upload_size
 
 
 class ValidationError(Exception):
@@ -57,7 +59,7 @@ def extract_text_from_pdf(content: bytes) -> str:
             # sentences into individual letters).
             pages = [page.extract_text(x_tolerance=1) or "" for page in pdf.pages]
     except Exception as exc:  # pdfplumber/pdfminer raise assorted exceptions on corrupt files
-        raise ValidationError(f"Could not read this PDF — it may be corrupted or scanned/image-only. ({exc})")
+        raise ValidationError("Could not read this PDF — it may be corrupted or scanned/image-only.") from exc
     text = "\n".join(pages).strip()
     if not text:
         raise ValidationError(

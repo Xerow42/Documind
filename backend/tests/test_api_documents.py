@@ -8,18 +8,20 @@ for a quick local smoke test). Not executed in the build sandbox — see
 README "Known Limitations". Run with: pytest backend/tests/test_api_documents.py
 """
 import io
-import os
-import tempfile
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 
 @pytest.fixture
-def client(monkeypatch):
-    tmp_db = Path(tempfile.mkdtemp()) / "test.db"
-    monkeypatch.setenv("DATABASE_PATH", str(tmp_db))
+def client(monkeypatch, tmp_path):
+    from app.core.config import settings
+    from dataclasses import replace
+    from app import main
+    from app.routers import documents
+    test_settings = replace(settings, database_path=str(tmp_path / "test.db"))
+    monkeypatch.setattr(main, "settings", test_settings)
+    monkeypatch.setattr(documents, "settings", test_settings)
 
     from app.main import app
     with TestClient(app) as c:
@@ -36,6 +38,11 @@ def make_pdf_bytes(text: str) -> bytes:
 
 
 class TestUpload:
+    def test_oversized_upload_rejected(self, client):
+        from app.core.config import settings
+        resp = client.post("/documents", files={"file": ("large.txt", b"x" * (settings.max_upload_size + 1), "text/plain")})
+        assert resp.status_code == 422
+
     def test_upload_txt_succeeds(self, client):
         resp = client.post(
             "/documents",
@@ -93,6 +100,9 @@ class TestAnalyze:
 
 
 class TestListAndDetail:
+    def test_negative_offset_rejected(self, client):
+        assert client.get("/documents?offset=-1").status_code == 422
+
     def test_list_documents(self, client):
         client.post("/documents", files={"file": ("a.txt", b"Java developer with Spring Boot", "text/plain")})
         resp = client.get("/documents")
